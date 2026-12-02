@@ -1,0 +1,11 @@
+const portraits=['profile.png','avatar.svg','icon.png'];
+let photoDraft='',photoImage=null;
+function portrait(){return state.photo||portraits[0]}
+function profile(){photoDraft=portrait();photoImage=null;sheet('Edit profile','<div class="profile-preview"><canvas width="240" height="240" aria-label="Profile picture preview"></canvas></div><label>Profile picture<input id="photoFile" type="file" accept="image/*"></label><label id="zoomLabel" hidden>Crop zoom<input id="zoom" type="range" min="1" max="3" step=".05" value="1"></label><div class="presets">'+portraits.map((src,i)=>btn('portrait:'+i,'<img src="'+src+'" alt="Choose portrait '+(i+1)+'">')).join('')+'</div>'+field('Account name','nickname',state.name,'text')+btn('profileSave','Save profile','primary'));previewPhoto(photoDraft)}
+let photoGeneration=0;
+async function previewPhoto(src){const generation=++photoGeneration;const img=new Image();img.src=src;try{await img.decode();if(generation!==photoGeneration||!$('.profile-preview canvas'))return;photoImage=img;drawPhoto()}catch{if(generation===photoGeneration)notify('This image could not be opened')}}
+function drawPhoto(){const canvas=$('.profile-preview canvas');if(!canvas||!photoImage)return;const size=Math.min(photoImage.width,photoImage.height)/Number($('#zoom').value);const ctx=canvas.getContext('2d');ctx.clearRect(0,0,240,240);ctx.drawImage(photoImage,(photoImage.width-size)/2,(photoImage.height-size)/2,size,size,0,0,240,240)}
+document.addEventListener('change',async e=>{if(e.target.id!=='photoFile')return;const file=e.target.files[0];if(!file)return;const src=URL.createObjectURL(file);photoDraft='custom';$('#zoomLabel').hidden=false;$('#zoom').value=1;photoImage=null;try{await previewPhoto(src)}finally{URL.revokeObjectURL(src)}});
+document.addEventListener('input',e=>{if(e.target.id==='zoom')drawPhoto()});
+function choosePortrait(i){photoDraft=portraits[i];$('#zoomLabel').hidden=true;$('#zoom').value=1;photoImage=null;previewPhoto(photoDraft)}
+function commitProfile(){const name=$('[name=nickname]').value.trim();if(!name||!photoImage)return notify('Choose a picture and account name');state.name=name;state.photo=photoDraft==='custom'?$('.profile-preview canvas').toDataURL('image/jpeg',.9):photoDraft;save();close();render();notify('Profile saved')}
